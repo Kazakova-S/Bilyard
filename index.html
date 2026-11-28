@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BilyardXona Server — Stollar va Snacklar Boshqaruvi</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #090e14;
+      color: #f1f5f9;
+    }
+    .felt-gradient {
+      background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.14), transparent 60%),
+                  linear-gradient(180deg, #111827 0%, #0b111a 100%);
+    }
+    .active-table-glow {
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.45), 0 10px 25px -5px rgba(245, 158, 11, 0.12);
+    }
+    .free-table-border {
+      box-shadow: 0 0 0 1px rgba(51, 65, 85, 0.7);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center text-xl shadow-inner">
+          🎱
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">BilyardXona Server</h1>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Ishchi holat
+            </span>
+          </div>
+          <p id="live-clock" class="text-xs text-slate-400">--:--:--</p>
+        </div>
+      </div>
+
+      <!-- Quick KPIs & Profile -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <button id="btn-wakelock" title="Ekran o'chmasligi" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 flex items-center gap-1.5 transition">
+          <i data-lucide="sun" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span id="wakelock-label" class="text-xs font-semibold text-slate-300">Ekran: Oddiy</span>
+        </button>
+        <button id="btn-profile-modal" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 flex items-center gap-2 transition">
+          <i data-lucide="user-circle" class="w-4 h-4 text-emerald-400"></i>
+          <span id="header-profile-name" class="text-xs font-semibold text-white">Profil: Demo</span>
+        </button>
+        <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-2">
+          <span class="text-xs text-slate-400">Band stollar:</span>
+          <span id="kpi-occupied" class="text-sm font-bold text-amber-400">0 / 10</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-2">
+          <span class="text-xs text-slate-400">Joriy hisob:</span>
+          <span id="kpi-live-total" class="text-sm font-bold text-sky-400">0 so'm</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-emerald-950/50 border border-emerald-800/50 flex items-center gap-2">
+          <span class="text-xs text-emerald-300/80">Bugungi tushum:</span>
+          <span id="kpi-revenue" class="text-sm font-bold text-emerald-400">0 so'm</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+      <button data-tab="tables" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap bg-emerald-600 text-white shadow-sm">
+        <i data-lucide="layout-grid" class="w-4 h-4"></i>
+        Stollar (Zal)
+      </button>
+      <button data-tab="snacks" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap text-slate-300 hover:bg-slate-800/80">
+        <i data-lucide="coffee" class="w-4 h-4"></i>
+        Snacklar va Narxlar
+      </button>
+      <button data-tab="pricing" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap text-slate-300 hover:bg-slate-800/80">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        Stol Narxlari
+      </button>
+      <button data-tab="history" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap text-slate-300 hover:bg-slate-800/80">
+        <i data-lucide="receipt" class="w-4 h-4"></i>
+        Hisobot va Cheklar
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
+
+    <!-- TAB 1: TABLES -->
+    <section id="view-tables" class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button data-filter="all" class="table-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white border border-slate-700">Barchasi</button>
+          <button data-filter="active" class="table-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800 hover:text-white">Band stollar</button>
+          <button data-filter="free" class="table-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-slate-400 border border-slate-800 hover:text-white">Bo'sh stollar</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-standalone-snack" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600/20 text-sky-300 border border-sky-500/30 hover:bg-sky-600/30 transition flex items-center gap-1.5">
+            <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
+            Alohida snack sotish
+          </button>
+          <button id="btn-add-table-quick" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            Yangi stol qo'shish
+          </button>
+        </div>
+      </div>
+
+      <div id="tables-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- TAB 2: SNACKS -->
+    <section id="view-snacks" class="hidden space-y-5">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5">
+        <h2 class="text-base font-bold text-white mb-3 flex items-center gap-2">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i>
+          Yangi snack yoki ichimlik qo'shish
+        </h2>
+        <form id="form-add-snack" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <input id="snack-name-input" type="text" required placeholder="Nomi (masalan: Cola 0.5L)" class="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          <select id="snack-cat-input" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500">
+            <option value="Ichimlik">Ichimlik</option>
+            <option value="Gazak">Gazak / Snack</option>
+            <option value="Taom">Yengil taom</option>
+            <option value="Boshqa">Boshqa</option>
+          </select>
+          <div class="flex gap-2">
+            <input id="snack-price-input" type="number" min="500" step="500" required placeholder="Narxi (so'm)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold whitespace-nowrap transition">
+              Qo'shish
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 class="text-base font-bold text-white">Mavjud snacklar ro'yxati</h2>
+          <input id="snack-search-input" type="text" placeholder="Qidirish..." class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div id="snacks-manage-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TABLE PRICING & SETTINGS -->
+    <section id="view-pricing" class="hidden space-y-5">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Har bir stol uchun 1 soatlik narxlarni tahrirlash</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Narxni o'zgartirganda saqlash tugmasini bosing. Faol stollar uchun yangi narx darhol hisobga olinadi.</p>
+          </div>
+          <button id="btn-add-table-pricing" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            Stol qo'shish
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-xs text-slate-400 uppercase">
+                <th class="py-3 px-3">Stol nomi</th>
+                <th class="py-3 px-3">Turi / Toifasi</th>
+                <th class="py-3 px-3">1 soatlik narx (so'm)</th>
+                <th class="py-3 px-3">Holati</th>
+                <th class="py-3 px-3 text-right">Amallar</th>
+              </tr>
+            </thead>
+            <tbody id="pricing-table-body" class="divide-y divide-slate-800/70 text-sm">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Data Backup / Reset -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-white">Ma'lumotlarni saqlash va tiklash</h3>
+          <p class="text-xs text-slate-400">Barcha narxlar, snacklar va tarix brauzer xotirasida avtomatik saqlanadi.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-export-json" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition">
+            JSON Yuklab olish
+          </button>
+          <button id="btn-reset-defaults" class="px-3 py-2 rounded-lg bg-rose-950/60 hover:bg-rose-900/60 text-xs font-semibold text-rose-300 border border-rose-800/60 transition">
+            Boshlang'ich holatga qaytarish
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: HISTORY & REVENUE -->
+    <section id="view-history" class="hidden space-y-5">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400">Saqlangan cheklar</p>
+          <p id="hist-count" class="text-xl font-bold text-amber-400 mt-1">0 ta</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400">O'yinlardan tushum</p>
+          <p id="hist-game-rev" class="text-xl font-bold text-emerald-400 mt-1">0 so'm</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400">Snacklardan tushum</p>
+          <p id="hist-snack-rev" class="text-xl font-bold text-sky-400 mt-1">0 so'm</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400">Umumiy tushum</p>
+          <p id="hist-total-rev" class="text-xl font-bold text-white mt-1">0 so'm</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-base font-bold text-white mr-2">Saqlangan hisobotlar</h2>
+            <select id="history-period-filter" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-semibold text-slate-200 focus:outline-none focus:border-emerald-500">
+              <option value="all">Barcha vaqt</option>
+              <option value="today">Bugun</option>
+              <option value="7days">Oxirgi 7 kun</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-export-csv" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-xs font-semibold text-emerald-300 border border-emerald-500/30 transition">
+              CSV Yuklab olish
+            </button>
+            <button id="btn-clear-history" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/50 text-xs font-semibold text-slate-300 hover:text-rose-200 border border-slate-700 transition">
+              Tarixni tozalash
+            </button>
+          </div>
+        </div>
+        <div id="history-list" class="space-y-2.5">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL CONTAINER -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="modal-box" class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 id="modal-title" class="text-base font-bold text-white">Sarlavha</h3>
+        <button id="modal-close" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto space-y-4">
+        <!-- Dynamic modal content -->
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    // ==================== STATE, PROFILES & SERVER SYNC ====================
+    const PROFILES_KEY = 'bilyardxona_profiles_v1';
+    const SESSION_KEY = 'bilyardxona_session_v1';
+    let currentUser = { username: 'demo', hall_name: 'Asosiy Bilyardxona', token: null, isServer: false };
+    let serverSyncTimer = null;
+    let serverAvailable = false;
+
+    function isHostedOnServer() {
+      return window.location.protocol.startsWith('http') &&
+        !window.location.hostname.includes('googleusercontent') &&
+        !window.location.hostname.includes('localhost') === false ||
+        (window.location.port === '8080');
+    }
+
+    const DEFAULT_TABLES = [
+      { id: 1, name: '1-stol', type: 'Rus bilyardi', hourlyRate: 60000, status: 'free', startTime: null, snacks: {} },
+      { id: 2, name: '2-stol', type: 'Rus bilyardi', hourlyRate: 60000, status: 'free', startTime: null, snacks: {} },
+      { id: 3, name: '3-stol', type: 'Rus bilyardi', hourlyRate: 65000, status: 'free', startTime: null, snacks: {} },
+      { id: 4, name: '4-stol', type: 'Rus bilyardi', hourlyRate: 65000, status: 'free', startTime: null, snacks: {} },
+      { id: 5, name: '5-stol', type: 'Amerikanka (Pool)', hourlyRate: 45000, status: 'free', startTime: null, snacks: {} },
+      { id: 6, name: '6-stol', type: 'Amerikanka (Pool)', hourlyRate: 45000, status: 'free', startTime: null, snacks: {} },
+      { id: 7, name: '7-stol', type: 'Amerikanka (Pool)', hourlyRate: 50000, status: 'free', startTime: null, snacks: {} },
+      { id: 8, name: '8-stol', type: 'Snooker', hourlyRate: 70000, status: 'free', startTime: null, snacks: {} },
+      { id: 9, name: '9-stol (VIP)', type: 'VIP Xona', hourlyRate: 90000, status: 'free', startTime: null, snacks: {} },
+      { id: 10, name: '10-stol (VIP)', type: 'VIP Xona', hourlyRate: 100000, status: 'free', startTime: null, snacks: {} }
+    ];
+
+    const DEFAULT_SNACKS = [
+      { id: 's1', name: 'Coca-Cola 0.5L', category: 'Ichimlik', price: 10000 },
+      { id: 's2', name: 'Choy (choynak)', category: 'Ichimlik', price: 15000 },
+      { id: 's3', name: 'Kofe (3-in-1 / Americano)', category: 'Ichimlik', price: 12000 },
+      { id: 's4', name: 'Gazsiz suv 0.5L', category: 'Ichimlik', price: 5000 },
+      { id: 's5', name: 'Energetik ichimlik', category: 'Ichimlik', price: 18000 },
+      { id: 's6', name: 'Chips (katta)', category: 'Gazak', price: 16000 },
+      { id: 's7', name: 'Qovurilgan pista / yong\'oq', category: 'Gazak', price: 14000 },
+      { id: 's8', name: 'Klab sendvich', category: 'Taom', price: 32000 }
+    ];
+
+    function getProfilesStore() {
+      try {
+        const raw = localStorage.getItem(PROFILES_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {};
+    }
+
+    function saveProfilesStore(store) {
+      try {
+        localStorage.setItem(PROFILES_KEY, JSON.stringify(store));
+      } catch (e) {}
+    }
+
+    function loadSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return null;
+    }
+
+    function saveSession(sess) {
+      try {
+        localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+      } catch (e) {}
+    }
+
+    function loadStateForUser(username) {
+      const store = getProfilesStore();
+      const entry = store[username];
+      if (entry && Array.isArray(entry.tables) && Array.isArray(entry.snacks)) {
+        return {
+          tables: entry.tables,
+          snacks: entry.snacks,
+          history: Array.isArray(entry.history) ? entry.history : []
+        };
+      }
+      return {
+        tables: structuredClone(DEFAULT_TABLES),
+        snacks: structuredClone(DEFAULT_SNACKS),
+        history: []
+      };
+    }
+
+    function loadState() {
+      const sess = loadSession();
+      if (sess && sess.username) {
+        currentUser = sess;
+      }
+      return loadStateForUser(currentUser.username);
+    }
+
+    function saveState() {
+      const store = getProfilesStore();
+      store[currentUser.username] = {
+        hall_name: currentUser.hall_name,
+        password: (store[currentUser.username] && store[currentUser.username].password) || '',
+        tables: state.tables,
+        snacks: state.snacks,
+        history: state.history
+      };
+      saveProfilesStore(store);
+      if (currentUser.token && currentUser.isServer) {
+        fetch('/api/sync', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + currentUser.token
+          },
+          body: JSON.stringify(state)
+        }).catch(() => {});
+      }
+    }
+
+    function updateProfileHeader() {
+      const el = document.getElementById('header-profile-name');
+      if (el) el.textContent = `Profil: ${currentUser.username}`;
+    }
+
+    let state = loadState();
+    let activeTab = 'tables';
+    let tableFilter = 'all';
+    let snackSearch = '';
+    let historyPeriod = 'all';
+    let activeModalTableId = null;
+
+    // ==================== HELPERS ====================
+    function formatMoney(amount) {
+      const num = Math.round(Number(amount) || 0);
+      return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + " so'm";
+    }
+
+    function formatDuration(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+    }
+
+    function calcGameCost(table) {
+      if (table.status !== 'active' || !table.startTime) return 0;
+      const elapsedHours = (Date.now() - table.startTime) / 3600000;
+      return Math.round(elapsedHours * table.hourlyRate);
+    }
+
+    function calcSnacksCost(snacksMap) {
+      let total = 0;
+      for (const [snackId, qty] of Object.entries(snacksMap || {})) {
+        const item = state.snacks.find(s => s.id === snackId);
+        if (item && qty > 0) total += item.price * qty;
+      }
+      return total;
+    }
+
+    function countSnacks(snacksMap) {
+      return Object.values(snacksMap || {}).reduce((acc, q) => acc + (q > 0 ? q : 0), 0);
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-950 border-rose-700 text-rose-200'
+        : 'bg-emerald-950 border-emerald-700 text-emerald-200';
+      el.className = `px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-lg transition-all ${colors}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 2600);
+    }
+
+    function openModal(title, bodyHtml) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+      activeModalTableId = null;
+    }
+
+    // ==================== RENDERING ====================
+    function updateKPIs() {
+      const activeTables = state.tables.filter(t => t.status === 'active');
+      document.getElementById('kpi-occupied').textContent = `${activeTables.length} / ${state.tables.length}`;
+
+      let liveTotal = 0;
+      activeTables.forEach(t => {
+        liveTotal += calcGameCost(t) + calcSnacksCost(t.snacks);
+      });
+      document.getElementById('kpi-live-total').textContent = formatMoney(liveTotal);
+
+      const revenue = state.history.reduce((sum, h) => sum + (h.total || 0), 0);
+      document.getElementById('kpi-revenue').textContent = formatMoney(revenue);
+    }
+
+    function renderTables() {
+      const grid = document.getElementById('tables-grid');
+      const filtered = state.tables.filter(t => {
+        if (tableFilter === 'active') return t.status === 'active';
+        if (tableFilter === 'free') return t.status === 'free';
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 bg-slate-900/50 border border-slate-800 rounded-2xl">Tanlangan filtr bo'yicha stollar topilmadi.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(table => {
+        const isActive = table.status === 'active';
+        const elapsedMs = isActive && table.startTime ? (Date.now() - table.startTime) : 0;
+        const gameCost = calcGameCost(table);
+        const snackCost = calcSnacksCost(table.snacks);
+        const totalCost = gameCost + snackCost;
+        const snackQty = countSnacks(table.snacks);
+
+        return `
+          <div data-table-id="${table.id}" class="felt-gradient rounded-2xl p-4 flex flex-col justify-between transition-all ${isActive ? 'active-table-glow' : 'free-table-border'}">
+            <div>
+              <!-- Header -->
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h3 class="text-base font-bold text-white">${escapeHtml(table.name)}</h3>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${isActive ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'}">
+                      ${isActive ? 'Band' : "Bo'sh"}
+                    </span>
+                  </div>
+                  <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(table.type)}</p>
+                </div>
+                <button data-action="edit-table-price" data-id="${table.id}" title="Stol narxini tahrirlash" class="px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs font-medium text-slate-300 border border-slate-700 flex items-center gap-1 whitespace-nowrap shrink-0 transition">
+                  <span>${formatMoney(table.hourlyRate)}/s</span>
+                  <i data-lucide="pencil" class="w-3 h-3 text-emerald-400"></i>
+                </button>
+              </div>
+
+              <!-- Timer & Live Bill -->
+              ${isActive ? `
+                <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3 mb-3 space-y-2">
+                  ${table.teamName ? `<div class="flex items-center justify-between text-xs"><span class="text-slate-400">Jamoa:</span><span class="font-semibold text-white truncate max-w-[140px]">${escapeHtml(table.teamName)}</span></div>` : ''}
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-400">Boshlangan:</span>
+                    <span class="text-slate-300 font-medium">${new Date(table.startTime).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })}</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs text-slate-400">Taymer:</span>
+                    <span class="table-timer font-mono text-base font-bold text-amber-300" data-table-timer="${table.id}">${formatDuration(elapsedMs)}</span>
+                  </div>
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-400">O'yin hisobi:</span>
+                    <span class="font-semibold text-slate-200" data-table-game="${table.id}">${formatMoney(gameCost)}</span>
+                  </div>
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-400">Snacklar (${snackQty} ta):</span>
+                    <span class="font-semibold text-sky-300">${formatMoney(snackCost)}</span>
+                  </div>
+                  <div class="pt-1.5 border-t border-slate-800 flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-300">Jami:</span>
+                    <span class="text-sm font-bold text-emerald-400" data-table-total="${table.id}">${formatMoney(totalCost)}</span>
+                  </div>
+                </div>
+              ` : `
+                <div class="bg-slate-950/40 border border-slate-800/50 rounded-xl p-3 mb-3 flex items-center justify-between text-xs text-slate-400">
+                  <span>Holati:</span>
+                  <span class="text-emerald-400 font-medium">O'yinga tayyor</span>
+                </div>
+              `}
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2 pt-1">
+              ${isActive ? `
+                <button data-action="add-snack-table" data-id="${table.id}" class="flex-1 py-2 px-2.5 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="coffee" class="w-3.5 h-3.5"></i>
+                  + Snack
+                </button>
+                <button data-action="checkout-table" data-id="${table.id}" class="flex-1 py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                  Yakunlash
+                </button>
+              ` : `
+                <button data-action="start-table" data-id="${table.id}" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-sm">
+                  <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                  O'yinni boshlash
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function tickActiveTimers() {
+      state.tables.forEach(table => {
+        if (table.status !== 'active' || !table.startTime) return;
+        const timerEl = document.querySelector(`[data-table-timer="${table.id}"]`);
+        const gameEl = document.querySelector(`[data-table-game="${table.id}"]`);
+        const totalEl = document.querySelector(`[data-table-total="${table.id}"]`);
+        if (timerEl) timerEl.textContent = formatDuration(Date.now() - table.startTime);
+        const gameCost = calcGameCost(table);
+        const totalCost = gameCost + calcSnacksCost(table.snacks);
+        if (gameEl) gameEl.textContent = formatMoney(gameCost);
+        if (totalEl) totalEl.textContent = formatMoney(totalCost);
+      });
+      updateKPIs();
+    }
+
+    function renderSnacksManage() {
+      const container = document.getElementById('snacks-manage-list');
+      const query = snackSearch.trim().toLowerCase();
+      const filtered = state.snacks.filter(s =>
+        s.name.toLowerCase().includes(query) || s.category.toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="col-span-full py-8 text-center text-slate-400 text-sm">Snacklar topilmadi. Yuqoridagi forma orqali qo'shing.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(snack => `
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-800 text-slate-300 mb-1">${escapeHtml(snack.category)}</span>
+            <h4 class="text-sm font-bold text-white truncate">${escapeHtml(snack.name)}</h4>
+            <p class="text-xs font-semibold text-emerald-400 mt-0.5">${formatMoney(snack.price)}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button data-action="edit-snack" data-id="${snack.id}" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="Tahrirlash">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+            <button data-action="delete-snack" data-id="${snack.id}" class="p-2 rounded-lg bg-rose-950/50 hover:bg-rose-900/70 text-rose-300 transition" title="O'chirish">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderPricingTable() {
+      const tbody = document.getElementById('pricing-table-body');
+      tbody.innerHTML = state.tables.map(table => `
+        <tr class="hover:bg-slate-800/30 transition">
+          <td class="py-3 px-3">
+            <input type="text" data-price-name="${table.id}" value="${escapeHtml(table.name)}" class="w-32 sm:w-40 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-500" />
+          </td>
+          <td class="py-3 px-3">
+            <input type="text" data-price-type="${table.id}" value="${escapeHtml(table.type)}" class="w-32 sm:w-40 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-300 focus:outline-none focus:border-emerald-500" />
+          </td>
+          <td class="py-3 px-3">
+            <input type="number" min="1000" step="1000" data-price-rate="${table.id}" value="${table.hourlyRate}" class="w-28 sm:w-32 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-semibold text-emerald-400 focus:outline-none focus:border-emerald-500" />
+          </td>
+          <td class="py-3 px-3">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${table.status === 'active' ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/15 text-emerald-400'}">
+              ${table.status === 'active' ? 'Band' : "Bo'sh"}
+            </span>
+          </td>
+          <td class="py-3 px-3 text-right whitespace-nowrap space-x-1.5">
+            <button data-action="save-table-row" data-id="${table.id}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+              Saqlash
+            </button>
+            <button data-action="delete-table-row" data-id="${table.id}" class="px-2.5 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 text-xs font-semibold transition">
+              O'chirish
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function getFilteredHistory() {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const sevenDaysAgo = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+      return state.history.filter(item => {
+        const dk = item.dateKey || todayKey;
+        if (historyPeriod === 'today') return dk === todayKey;
+        if (historyPeriod === '7days') return dk >= sevenDaysAgo;
+        return true;
+      });
+    }
+
+    function renderHistory() {
+      const filtered = getFilteredHistory();
+      const gameRev = filtered.reduce((s, h) => s + (h.gameCost || 0), 0);
+      const snackRev = filtered.reduce((s, h) => s + (h.snackCost || 0), 0);
+      const totalRev = filtered.reduce((s, h) => s + (h.total || 0), 0);
+
+      document.getElementById('hist-count').textContent = `${filtered.length} ta`;
+      document.getElementById('hist-game-rev').textContent = formatMoney(gameRev);
+      document.getElementById('hist-snack-rev').textContent = formatMoney(snackRev);
+      document.getElementById('hist-total-rev').textContent = formatMoney(totalRev);
+
+      const list = document.getElementById('history-list');
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="py-10 text-center text-sm text-slate-400">Tanlangan davr uchun saqlangan hisobotlar yo'q.</div>`;
+        return;
+      }
+
+      list.innerHTML = [...filtered].reverse().map(item => `
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm font-bold text-white">${escapeHtml(item.label)}</span>
+              ${item.dateKey ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300">${escapeHtml(item.dateKey)}</span>` : ''}
+              <span class="text-[11px] text-slate-400">${escapeHtml(item.timeStr)}</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(item.details)}</p>
+          </div>
+          <div class="text-right">
+            <p class="text-sm font-bold text-emerald-400">${formatMoney(item.total)}</p>
+            <p class="text-[11px] text-slate-500">O'yin: ${formatMoney(item.gameCost)} | Snack: ${formatMoney(item.snackCost)}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderTables();
+      renderSnacksManage();
+      renderPricingTable();
+      renderHistory();
+      updateKPIs();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // ==================== MODALS & ACTIONS ====================
+    function openEditTableModal(tableId) {
+      const table = state.tables.find(t => t.id === tableId);
+      if (!table) return;
+      openModal(`${table.name} — Narx va Ma'lumotlarni Tahrirlash`, `
+        <form id="modal-edit-table-form" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Stol nomi</label>
+            <input id="modal-table-name" type="text" required value="${escapeHtml(table.name)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Stol turi</label>
+            <input id="modal-table-type" type="text" required value="${escapeHtml(table.type)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">1 soatlik narx (so'm)</label>
+            <input id="modal-table-rate" type="number" min="1000" step="1000" required value="${table.hourlyRate}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm font-bold text-emerald-400 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" data-action="close-modal" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300 hover:bg-slate-700">Bekor qilish</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Saqlash</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('modal-edit-table-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('modal-table-name').value.trim();
+        const type = document.getElementById('modal-table-type').value.trim();
+        const rate = Number(document.getElementById('modal-table-rate').value);
+        if (!name || !type || rate <= 0) return;
+        table.name = name;
+        table.type = type;
+        table.hourlyRate = rate;
+        saveState();
+        renderAll();
+        closeModal();
+        showToast(`${table.name} narxi yangilandi: ${formatMoney(rate)}/soat`);
+      });
+    }
+
+    function openAddTableModal() {
+      const nextNum = state.tables.length + 1;
+      openModal("Yangi bilyard stoli qo'shish", `
+        <form id="modal-add-table-form" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Stol nomi</label>
+            <input id="new-table-name" type="text" required value="${nextNum}-stol" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Stol turi</label>
+            <input id="new-table-type" type="text" required value="Rus bilyardi" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">1 soatlik narx (so'm)</label>
+            <input id="new-table-rate" type="number" min="1000" step="1000" required value="60000" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm font-bold text-emerald-400 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" data-action="close-modal" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">Bekor qilish</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Qo'shish</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('modal-add-table-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('new-table-name').value.trim();
+        const type = document.getElementById('new-table-type').value.trim();
+        const rate = Number(document.getElementById('new-table-rate').value);
+        if (!name || !type || rate <= 0) return;
+        const maxId = state.tables.reduce((m, t) => Math.max(m, t.id), 0);
+        state.tables.push({
+          id: maxId + 1,
+          name,
+          type,
+          hourlyRate: rate,
+          status: 'free',
+          startTime: null,
+          snacks: {}
+        });
+        saveState();
+        renderAll();
+        closeModal();
+        showToast(`${name} qo'shildi`);
+      });
+    }
+
+    function openTableSnacksModal(tableId) {
+      activeModalTableId = tableId;
+      const table = state.tables.find(t => t.id === tableId);
+      if (!table) return;
+
+      function renderSnackPickerBody() {
+        const listHtml = state.snacks.map(snack => {
+          const qty = (table.snacks && table.snacks[snack.id]) || 0;
+          return `
+            <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+              <div>
+                <p class="text-sm font-semibold text-white">${escapeHtml(snack.name)}</p>
+                <p class="text-xs text-emerald-400">${formatMoney(snack.price)}</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-snack-delta="-1" data-snack-id="${snack.id}" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center">-</button>
+                <span class="w-6 text-center text-sm font-bold text-white">${qty}</span>
+                <button type="button" data-snack-delta="1" data-snack-id="${snack.id}" class="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center justify-center">+</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="space-y-2.5 max-h-80 overflow-y-auto pr-1">${listHtml || '<p class="text-xs text-slate-400">Snacklar mavjud emas.</p>'}</div>
+          <div class="pt-3 border-t border-slate-800 flex items-center justify-between">
+            <div>
+              <span class="text-xs text-slate-400">Snacklar jami:</span>
+              <span class="ml-1.5 text-sm font-bold text-sky-400">${formatMoney(calcSnacksCost(table.snacks))}</span>
+            </div>
+            <button type="button" data-action="close-modal" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Tayyor</button>
+          </div>
+        `;
+      }
+
+      openModal(`${table.name} — Snack qo'shish`, renderSnackPickerBody());
+
+      const modalBody = document.getElementById('modal-body');
+      modalBody.onclick = e => {
+        const btn = e.target.closest('[data-snack-delta]');
+        if (!btn) return;
+        const snackId = btn.dataset.snackId;
+        const delta = Number(btn.dataset.snackDelta);
+        if (!table.snacks) table.snacks = {};
+        const nextQty = Math.max(0, (table.snacks[snackId] || 0) + delta);
+        if (nextQty === 0) delete table.snacks[snackId];
+        else table.snacks[snackId] = nextQty;
+        saveState();
+        renderTables();
+        updateKPIs();
+        modalBody.innerHTML = renderSnackPickerBody();
+      };
+    }
+
+    function openStandaloneSnackModal() {
+      const cart = {};
+      function renderCart() {
+        const listHtml = state.snacks.map(snack => {
+          const qty = cart[snack.id] || 0;
+          return `
+            <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+              <div>
+                <p class="text-sm font-semibold text-white">${escapeHtml(snack.name)}</p>
+                <p class="text-xs text-emerald-400">${formatMoney(snack.price)}</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-cart-delta="-1" data-snack-id="${snack.id}" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">-</button>
+                <span class="w-6 text-center text-sm font-bold text-white">${qty}</span>
+                <button type="button" data-cart-delta="1" data-snack-id="${snack.id}" class="w-8 h-8 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold">+</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        const total = calcSnacksCost(cart);
+        return `
+          <div class="space-y-2.5 max-h-80 overflow-y-auto pr-1">${listHtml}</div>
+          <div class="pt-3 border-t border-slate-800 flex items-center justify-between">
+            <div>
+              <span class="text-xs text-slate-400">Jami:</span>
+              <span class="ml-1.5 text-sm font-bold text-emerald-400">${formatMoney(total)}</span>
+            </div>
+            <button type="button" id="btn-confirm-standalone" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Sotuvni tasdiqlash</button>
+          </div>
+        `;
+      }
+
+      openModal('Alohida snack sotish', renderCart());
+      const modalBody = document.getElementById('modal-body');
+      modalBody.onclick = e => {
+        const btn = e.target.closest('[data-cart-delta]');
+        if (btn) {
+          const id = btn.dataset.snackId;
+          const delta = Number(btn.dataset.cartDelta);
+          const next = Math.max(0, (cart[id] || 0) + delta);
+          if (next === 0) delete cart[id];
+          else cart[id] = next;
+          modalBody.innerHTML = renderCart();
+          return;
+        }
+        if (e.target.id === 'btn-confirm-standalone') {
+          const total = calcSnacksCost(cart);
+          if (total <= 0) {
+            showToast('Kamida 1 ta mahsulot tanlang', 'error');
+            return;
+          }
+          const itemsDesc = Object.entries(cart).map(([id, q]) => {
+            const s = state.snacks.find(x => x.id === id);
+            return s ? `${s.name} ×${q}` : '';
+          }).filter(Boolean).join(', ');
+          state.history.push({
+            id: Date.now(),
+            dateKey: new Date().toISOString().slice(0, 10),
+            label: 'Alohida snack sotuvi',
+            timeStr: new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' }),
+            details: itemsDesc,
+            gameCost: 0,
+            snackCost: total,
+            total
+          });
+          saveState();
+          renderAll();
+          closeModal();
+          showToast(`Sotuv saqlandi: ${formatMoney(total)}`);
+        }
+      };
+    }
+
+    function openCheckoutModal(tableId) {
+      const table = state.tables.find(t => t.id === tableId);
+      if (!table || table.status !== 'active') return;
+
+      const elapsedMs = Date.now() - table.startTime;
+      const durationStr = formatDuration(elapsedMs);
+      const gameCost = calcGameCost(table);
+      const snackCost = calcSnacksCost(table.snacks);
+      const grandTotal = gameCost + snackCost;
+
+      const snackLines = Object.entries(table.snacks || {}).map(([id, qty]) => {
+        const s = state.snacks.find(x => x.id === id);
+        if (!s || qty <= 0) return '';
+        return `<div class="flex justify-between text-xs text-slate-300"><span>${escapeHtml(s.name)} ×${qty}</span><span>${formatMoney(s.price * qty)}</span></div>`;
+      }).filter(Boolean).join('');
+
+      openModal(`${table.name} — Yakuniy Hisob-kitob`, `
+        <div class="space-y-3">
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-2 text-xs">
+            <div class="flex justify-between text-slate-400"><span>Stol turi:</span><span class="text-white font-medium">${escapeHtml(table.type)}</span></div>
+            <div class="flex justify-between text-slate-400"><span>1 soatlik tarif:</span><span class="text-white font-medium">${formatMoney(table.hourlyRate)}</span></div>
+            <div class="flex justify-between text-slate-400"><span>O'yin davomiyligi:</span><span class="text-amber-300 font-mono font-bold">${durationStr}</span></div>
+            <div class="flex justify-between text-slate-300 pt-1.5 border-t border-slate-800 font-semibold"><span>O'yin narxi:</span><span>${formatMoney(gameCost)}</span></div>
+          </div>
+
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-1.5">
+            <p class="text-xs font-semibold text-slate-400 mb-1">Buyurtma qilingan snacklar:</p>
+            ${snackLines || '<p class="text-xs text-slate-500">Snack qo\'shilmagan</p>'}
+            <div class="flex justify-between text-xs font-semibold text-sky-300 pt-1.5 border-t border-slate-800">
+              <span>Snacklar jami:</span>
+              <span>${formatMoney(snackCost)}</span>
+            </div>
+          </div>
+
+          <div class="bg-emerald-950/40 border border-emerald-700/50 rounded-xl p-3.5 flex items-center justify-between">
+            <span class="text-sm font-bold text-white">Jami to'lov:</span>
+            <span class="text-lg font-extrabold text-emerald-400">${formatMoney(grandTotal)}</span>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" data-action="close-modal" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">Orqaga</button>
+            <button type="button" id="btn-confirm-checkout" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">To'lovni tasdiqlash</button>
+          </div>
+        </div>
+      `);
+
+      document.getElementById('btn-confirm-checkout').onclick = () => {
+        const snackSummary = Object.entries(table.snacks || {}).map(([id, q]) => {
+          const s = state.snacks.find(x => x.id === id);
+          return s ? `${s.name} ×${q}` : '';
+        }).filter(Boolean).join(', ');
+
+        const teamLabel = table.teamName ? ` — ${table.teamName}` : '';
+        state.history.push({
+          id: Date.now(),
+          dateKey: new Date().toISOString().slice(0, 10),
+          label: `${table.name}${teamLabel} (${durationStr})`,
+          timeStr: new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' }),
+          details: snackSummary ? `Snacklar: ${snackSummary}` : "Faqat o'yin vaqti",
+          gameCost,
+          snackCost,
+          total: grandTotal
+        });
+
+        table.status = 'free';
+        table.startTime = null;
+        table.teamName = '';
+        table.snacks = {};
+        saveState();
+        renderAll();
+        closeModal();
+        showToast(`${table.name} yopildi: ${formatMoney(grandTotal)}`);
+      };
+    }
+
+    function openEditSnackModal(snackId) {
+      const snack = state.snacks.find(s => s.id === snackId);
+      if (!snack) return;
+      openModal('Snackni tahrirlash', `
+        <form id="modal-edit-snack-form" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Nomi</label>
+            <input id="edit-snack-name" type="text" required value="${escapeHtml(snack.name)}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Turi</label>
+            <select id="edit-snack-cat" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500">
+              ${['Ichimlik', 'Gazak', 'Taom', 'Boshqa'].map(c => `<option value="${c}" ${snack.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Narxi (so'm)</label>
+            <input id="edit-snack-price" type="number" min="500" step="500" required value="${snack.price}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm font-bold text-emerald-400 focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" data-action="close-modal" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">Bekor qilish</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">Saqlash</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('modal-edit-snack-form').addEventListener('submit', e => {
+        e.preventDefault();
+        snack.name = document.getElementById('edit-snack-name').value.trim();
+        snack.category = document.getElementById('edit-snack-cat').value;
+        snack.price = Number(document.getElementById('edit-snack-price').value);
+        saveState();
+        renderAll();
+        closeModal();
+        showToast(`${snack.name} yangilandi`);
+      });
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          const active = b.dataset.tab === activeTab;
+          b.className = `tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap ${active ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800/80'}`;
+        });
+        ['tables', 'snacks', 'pricing', 'history'].forEach(t => {
+          document.getElementById(`view-${t}`).classList.toggle('hidden', t !== activeTab);
+        });
+      });
+    });
+
+    document.querySelectorAll('.table-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        tableFilter = btn.dataset.filter;
+        document.querySelectorAll('.table-filter-btn').forEach(b => {
+          const active = b.dataset.filter === tableFilter;
+          b.className = `table-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${active ? 'bg-slate-800 text-white border-slate-700' : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'}`;
+        });
+        renderTables();
+      });
+    });
+
+    // Delegate table grid clicks
+    document.getElementById('tables-grid').addEventListener('click', e => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = Number(btn.dataset.id);
+      const table = state.tables.find(t => t.id === id);
+      if (!table) return;
+
+      if (action === 'start-table') {
+        openModal(`${table.name} — O'yinni boshlash`, `
+          <form id="modal-start-table-form" class="space-y-3.5">
+            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex items-center justify-between text-xs">
+              <span class="text-slate-400">1 soatlik tarif:</span>
+              <span class="font-bold text-emerald-400">${formatMoney(table.hourlyRate)}</span>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Jamoa yoki mijoz nomi (ixtiyoriy)</label>
+              <input id="start-team-name" type="text" placeholder="Masalan: 1-jamoa yoki Sardor" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" data-action="close-modal" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">Bekor qilish</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">Taymerni boshlash</button>
+            </div>
+          </form>
+        `);
+        document.getElementById('modal-start-table-form').addEventListener('submit', ev => {
+          ev.preventDefault();
+          table.status = 'active';
+          table.startTime = Date.now();
+          table.teamName = document.getElementById('start-team-name').value.trim();
+          table.snacks = {};
+          saveState();
+          renderAll();
+          closeModal();
+          showToast(`${table.name} taymeri ishga tushdi`);
+        });
+      } else if (action === 'edit-table-price') {
+        openEditTableModal(id);
+      } else if (action === 'add-snack-table') {
+        openTableSnacksModal(id);
+      } else if (action === 'checkout-table') {
+        openCheckoutModal(id);
+      }
+    });
+
+    // Add snack form
+    document.getElementById('form-add-snack').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('snack-name-input').value.trim();
+      const category = document.getElementById('snack-cat-input').value;
+      const price = Number(document.getElementById('snack-price-input').value);
+      if (!name || price <= 0) return;
+
+      state.snacks.push({
+        id: 's_' + Date.now(),
+        name,
+        category,
+        price
+      });
+      document.getElementById('snack-name-input').value = '';
+      document.getElementById('snack-price-input').value = '';
+      saveState();
+      renderAll();
+      showToast(`${name} menyuga qo'shildi`);
+    });
+
+    document.getElementById('snack-search-input').addEventListener('input', e => {
+      snackSearch = e.target.value;
+      renderSnacksManage();
+    });
+
+    // Delegate snack list clicks
+    document.getElementById('snacks-manage-list').addEventListener('click', e => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      if (btn.dataset.action === 'edit-snack') {
+        openEditSnackModal(id);
+      } else if (btn.dataset.action === 'delete-snack') {
+        state.snacks = state.snacks.filter(s => s.id !== id);
+        saveState();
+        renderAll();
+        showToast("Snack o'chirildi");
+      }
+    });
+
+    // Delegate pricing table clicks
+    document.getElementById('pricing-table-body').addEventListener('click', e => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const id = Number(btn.dataset.id);
+      const table = state.tables.find(t => t.id === id);
+      if (!table) return;
+
+      if (btn.dataset.action === 'save-table-row') {
+        const name = document.querySelector(`[data-price-name="${id}"]`).value.trim();
+        const type = document.querySelector(`[data-price-type="${id}"]`).value.trim();
+        const rate = Number(document.querySelector(`[data-price-rate="${id}"]`).value);
+        if (!name || !type || rate <= 0) {
+          showToast("To'g'ri qiymat kiriting", 'error');
+          return;
+        }
+        table.name = name;
+        table.type = type;
+        table.hourlyRate = rate;
+        saveState();
+        renderAll();
+        showToast(`${table.name} ma'lumotlari saqlandi`);
+      } else if (btn.dataset.action === 'delete-table-row') {
+        if (table.status === 'active') {
+          showToast("Band stolni o'chirishdan oldin o'yinni yakunlang", 'error');
+          return;
+        }
+        state.tables = state.tables.filter(t => t.id !== id);
+        saveState();
+        renderAll();
+        showToast(`${table.name} o'chirildi`);
+      }
+    });
+
+    document.getElementById('btn-add-table-quick').addEventListener('click', openAddTableModal);
+    document.getElementById('btn-add-table-pricing').addEventListener('click', openAddTableModal);
+    document.getElementById('btn-standalone-snack').addEventListener('click', openStandaloneSnackModal);
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bilyardxona_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Ma\'lumotlar JSON faylga yuklandi');
+    });
+
+    document.getElementById('btn-reset-defaults').addEventListener('click', () => {
+      openModal('Boshlang\'ich holatga qaytarish', `
+        <p class="text-sm text-slate-300">Barcha stollar, narxlar, snacklar va cheklar tarixi dastlabki holatga qaytarilsinmi?</p>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-action="close-modal" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">Bekor qilish</button>
+          <button type="button" id="btn-confirm-reset" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white">Ha, qaytarish</button>
+        </div>
+      `);
+      document.getElementById('btn-confirm-reset').onclick = () => {
+        state = {
+          tables: structuredClone(DEFAULT_TABLES),
+          snacks: structuredClone(DEFAULT_SNACKS),
+          history: []
+        };
+        saveState();
+        renderAll();
+        closeModal();
+        showToast("Dastlabki holatga qaytarildi");
+      };
+    });
+
+    document.getElementById('history-period-filter').addEventListener('change', e => {
+      historyPeriod = e.target.value;
+      renderHistory();
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      const filtered = getFilteredHistory();
+      if (filtered.length === 0) {
+        showToast("Yuklab olish uchun hisobotlar yo'q", 'error');
+        return;
+      }
+      const header = ['Sana', 'Vaqt', 'Stol / Jamoa', 'Tafsilotlar', "O'yin (so'm)", "Snack (so'm)", "Jami (so'm)"];
+      const rows = filtered.map(h => [
+        h.dateKey || '',
+        h.timeStr || '',
+        `"${String(h.label || '').replace(/"/g, '""')}"`,
+        `"${String(h.details || '').replace(/"/g, '""')}"`,
+        h.gameCost || 0,
+        h.snackCost || 0,
+        h.total || 0
+      ].join(','));
+      const csvContent = '\uFEFF' + [header.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bilyardxona_hisobot_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Hisobot CSV faylga yuklandi');
+    });
+
+    document.getElementById('btn-clear-history').addEventListener('click', () => {
+      if (state.history.length === 0) return;
+      state.history = [];
+      saveState();
+      renderAll();
+      showToast('Cheklar tarixi tozalandi');
+    });
+
+    // Modal close handlers
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+    document.getElementById('modal-backdrop').addEventListener('click', e => {
+      if (e.target.id === 'modal-backdrop' || e.target.closest('[data-action="close-modal"]')) {
+        closeModal();
+      }
+    });
+
+    // Clock & Timers
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('live-clock').textContent = now.toLocaleString('uz-UZ', {
+        weekday: 'short',
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+
+    function openProfileModal() {
+      const store = getProfilesStore();
+      const savedUsers = Object.keys(store);
+      openModal('Profil va Qurilmalar Sinxronizatsiyasi', `
+        <div class="space-y-4">
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between">
+            <div>
+              <p class="text-xs text-slate-400">Joriy profil:</p>
+              <p class="text-sm font-bold text-white">${escapeHtml(currentUser.hall_name)} <span class="text-emerald-400">(@${escapeHtml(currentUser.username)})</span></p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${currentUser.isServer ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'}">
+              ${currentUser.isServer ? 'Serverga ulangan' : 'Lokal profil'}
+            </span>
+          </div>
+
+          <div class="flex gap-2 border-b border-slate-800 pb-2">
+            <button type="button" id="prof-tab-login" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Kirish</button>
+            <button type="button" id="prof-tab-reg" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold">Yangi profil ochish</button>
+          </div>
+
+          <form id="prof-auth-form" class="space-y-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Login (foydalanuvchi nomi)</label>
+              <input id="prof-username" type="text" required placeholder="Masalan: sardor_bilyard" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div id="prof-hall-wrap" class="hidden">
+              <label class="block text-xs text-slate-400 mb-1">Bilyardxona nomi</label>
+              <input id="prof-hall" type="text" placeholder="Masalan: Premium Bilyard" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Parol</label>
+              <input id="prof-password" type="password" required placeholder="Kamida 4 ta belgi" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <button type="submit" id="prof-submit-btn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+              Profilga kirish
+            </button>
+          </form>
+
+          ${savedUsers.length > 0 ? `
+            <div class="pt-2 border-t border-slate-800">
+              <p class="text-xs text-slate-400 mb-2">Tez almashtirish:</p>
+              <div class="flex flex-wrap gap-1.5">
+                ${savedUsers.map(u => `<button type="button" data-switch-user="${escapeHtml(u)}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-slate-700">@${escapeHtml(u)}</button>`).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `);
+
+      let mode = 'login';
+      const tabLogin = document.getElementById('prof-tab-login');
+      const tabReg = document.getElementById('prof-tab-reg');
+      const hallWrap = document.getElementById('prof-hall-wrap');
+      const submitBtn = document.getElementById('prof-submit-btn');
+
+      tabLogin.onclick = () => {
+        mode = 'login';
+        tabLogin.className = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold';
+        tabReg.className = 'px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold';
+        hallWrap.classList.add('hidden');
+        submitBtn.textContent = 'Profilga kirish';
+      };
+      tabReg.onclick = () => {
+        mode = 'register';
+        tabReg.className = 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold';
+        tabLogin.className = 'px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold';
+        hallWrap.classList.remove('hidden');
+        submitBtn.textContent = 'Yangi profil yaratish';
+      };
+
+      document.getElementById('modal-body').addEventListener('click', e => {
+        const sw = e.target.closest('[data-switch-user]');
+        if (!sw) return;
+        const uname = sw.dataset.switchUser;
+        const st = getProfilesStore();
+        currentUser = { username: uname, hall_name: (st[uname] && st[uname].hall_name) || uname, token: null, isServer: false };
+        saveSession(currentUser);
+        state = loadStateForUser(uname);
+        updateProfileHeader();
+        renderAll();
+        closeModal();
+        showToast(`Profil almashtirildi: @${uname}`);
+      });
+
+      document.getElementById('prof-auth-form').onsubmit = async e => {
+        e.preventDefault();
+        const username = document.getElementById('prof-username').value.trim().toLowerCase();
+        const password = document.getElementById('prof-password').value.trim();
+        const hall_name = document.getElementById('prof-hall').value.trim() || `${username} bilyardxonasi`;
+        if (username.length < 3 || password.length < 4) {
+          showToast("Login kamida 3 ta, parol kamida 4 ta belgi bo'lsin", 'error');
+          return;
+        }
+
+        // Try server auth first if hosted on server.py
+        if (serverAvailable) {
+          try {
+            const resp = await fetch(mode === 'register' ? '/api/register' : '/api/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ username, password, hall_name })
+            });
+            const resData = await resp.json();
+            if (!resp.ok) {
+              showToast(resData.error || 'Xatolik yuz berdi', 'error');
+              return;
+            }
+            currentUser = { username: resData.user.username, hall_name: resData.user.hall_name, token: resData.token, isServer: true };
+            saveSession(currentUser);
+            await pullFromServer();
+            updateProfileHeader();
+            renderAll();
+            closeModal();
+            showToast(`Serverga ulandi: @${currentUser.username}`);
+            return;
+          } catch (err) {}
+        }
+
+        // Local multi-profile fallback (Canvas preview)
+        const st = getProfilesStore();
+        if (mode === 'register') {
+          if (st[username]) {
+            showToast('Bu login band. Boshqa nom tanlang', 'error');
+            return;
+          }
+          st[username] = {
+            hall_name,
+            password,
+            tables: structuredClone(DEFAULT_TABLES),
+            snacks: structuredClone(DEFAULT_SNACKS),
+            history: []
+          };
+          saveProfilesStore(st);
+          currentUser = { username, hall_name, token: null, isServer: false };
+        } else {
+          if (!st[username] || (st[username].password && st[username].password !== password)) {
+            showToast("Login yoki parol noto'g'ri", 'error');
+            return;
+          }
+          currentUser = { username, hall_name: st[username].hall_name || username, token: null, isServer: false };
+        }
+        saveSession(currentUser);
+        state = loadStateForUser(username);
+        updateProfileHeader();
+        renderAll();
+        closeModal();
+        showToast(`Profil ochildi: @${username}`);
+      };
+    }
+
+    async function pullFromServer() {
+      if (!currentUser.token || !currentUser.isServer) return;
+      try {
+        const resp = await fetch('/api/state', {
+          headers: { 'Authorization': 'Bearer ' + currentUser.token }
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          state = { tables: data.tables, snacks: data.snacks, history: data.history };
+          renderAll();
+        }
+      } catch (e) {}
+    }
+
+    
+    // ==================== SCREEN WAKE LOCK ====================
+    let wakeLockSentinel = null;
+    let keepScreenOn = true;
+
+    async function enableWakeLock() {
+      try {
+        if ('wakeLock' in navigator && keepScreenOn) {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          updateWakeLockUI(true);
+          wakeLockSentinel.addEventListener('release', () => {
+            if (!keepScreenOn) updateWakeLockUI(false);
+          });
+        } else {
+          updateWakeLockUI(false);
+        }
+      } catch (e) {
+        updateWakeLockUI(false);
+      }
+    }
+
+    function updateWakeLockUI(active) {
+      const btn = document.getElementById('btn-wakelock');
+      const lbl = document.getElementById('wakelock-label');
+      if (!btn || !lbl) return;
+      if (active) {
+        btn.className = 'px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 flex items-center gap-1.5 transition';
+        lbl.className = 'text-xs font-semibold text-amber-300';
+        lbl.textContent = "Ekran: O'chmaydi";
+      } else {
+        btn.className = 'px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 flex items-center gap-1.5 transition';
+        lbl.className = 'text-xs font-semibold text-slate-300';
+        lbl.textContent = 'Ekran: Oddiy';
+      }
+    }
+
+    document.getElementById('btn-wakelock').addEventListener('click', async () => {
+      keepScreenOn = !keepScreenOn;
+      if (keepScreenOn) {
+        await enableWakeLock();
+        showToast("Ekran o'chmaslik rejimi yoqildi");
+      } else {
+        try {
+          if (wakeLockSentinel) await wakeLockSentinel.release();
+        } catch (e) {}
+        wakeLockSentinel = null;
+        updateWakeLockUI(false);
+        showToast("Ekran o'chmaslik rejimi o'chirildi");
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && keepScreenOn) {
+        enableWakeLock();
+      }
+    });
+
+    document.getElementById('btn-profile-modal').addEventListener('click', openProfileModal);
+
+    // Init
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const h = await fetch('/api/health');
+        if (h.ok) serverAvailable = true;
+      } catch (e) {}
+      if (serverAvailable && currentUser.token) {
+        currentUser.isServer = true;
+        await pullFromServer();
+      }
+      updateClock();
+      updateProfileHeader();
+      renderAll();
+      enableWakeLock();
+      setInterval(updateClock, 1000);
+      setInterval(tickActiveTimers, 1000);
+      setInterval(() => {
+        if (currentUser.token && currentUser.isServer) pullFromServer();
+      }, 3000);
+    });
+  </script>
+</body>
+</html>

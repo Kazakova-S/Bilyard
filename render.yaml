@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: bilyardxona-server
+    runtime: python
+    buildCommand: ""
+    startCommand: python3 server.py
+    disk:
+      name: bilyard-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1
+    envVars:
+      - key: DB_PATH
+        value: /opt/render/project/src/data/bilyard.db
